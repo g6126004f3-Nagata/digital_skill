@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KOKO’S DIGITAL PORTFOLIO</title>
+<!-- ドットフォントの読み込み -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap" rel="stylesheet">
+<!-- p5.js 本体 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+
+<style>
+:root {
+--bg-black: #000000;
+--ui-white: #ffffff;
+--soul-red: #ff0000;
+--save-yellow: #ffff00;
+--hp-green: #00ff00;
+--border-pixel: 4px solid var(--ui-white);
+--font-en: 'Press Start 2P', monospace;
+--font-ja: 'DotGothic16', sans-serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+background-color: var(--bg-black);
+color: var(--ui-white);
+font-family: var(--font-ja);
+display: flex;
+min-height: 100vh;
+line-height: 1.8;
+font-size: 16px;
+scrollbar-width: thin;
+scrollbar-color: var(--ui-white) var(--bg-black);
+}
+
+canvas, img { image-rendering: pixelated; }
+
+/* ================= 左サイドバー ================= */
+.sidebar {
+width: 280px; height: 100vh; background-color: var(--bg-black);
+border-right: var(--border-pixel); position: fixed; top: 0; left: 0;
+padding: 40px 20px; display: flex; flex-direction: column; justify-content: space-between; z-index: 100;
+}
+
+.logo {
+font-family: var(--font-en); color: var(--ui-white); text-decoration: none;
+border: var(--border-pixel); padding: 24px 12px; text-align: center;
+box-shadow: inset -4px -4px 0 0 #444; display: flex; flex-direction: column; gap: 12px;
+}
+.logo-main { font-size: 18px; color: var(--save-yellow); line-height: 1.5; }
+.logo-sub { font-size: 12px; color: #ccc; letter-spacing: 1px; }
+
+.nav-list { list-style: none; margin-top: 40px; flex-grow: 1; }
+.nav-item { margin-bottom: 28px; }
+.nav-link {
+font-family: var(--font-en); font-size: 15px; color: var(--ui-white);
+text-decoration: none; display: flex; align-items: center; transition: color 0.1s;
+}
+.nav-link::before { content: "♥"; color: transparent; margin-right: 12px; font-size: 16px; }
+.nav-link:hover { color: var(--save-yellow); }
+.nav-link:hover::before { color: var(--soul-red); }
+
+.sidebar-footer { font-size: 12px; color: #888; font-family: var(--font-en); line-height: 2; }
+
+/* ================= メインコンテンツ ================= */
+.main-content {
+margin-left: 280px; width: calc(100% - 280px); padding: 40px 60px; max-width: 1200px;
+}
+
+.pixel-box {
+border: var(--border-pixel); padding: 30px; margin-bottom: 60px; background-color: var(--bg-black); position: relative;
+}
+.section-title {
+font-family: var(--font-en); font-size: 24px; margin-bottom: 30px; color: var(--save-yellow); display: flex; align-items: center;
+}
+.section-title::before { content: "* "; color: var(--ui-white); margin-right: 10px; }
+
+/* ================= WORKS（2列ギャラリー） ================= */
+.works-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 35px; }
+
+.work-card {
+border: var(--border-pixel); background-color: #080808; padding: 18px; display: flex; flex-direction: column; transition: transform 0.2s, border-color 0.2s;
+}
+.work-card:hover { border-color: var(--save-yellow); transform: translateY(-5px); }
+
+.work-thumb-link { display: block; text-decoration: none; position: relative; cursor: pointer; }
+
+.thumb-image-box {
+width: 100%; aspect-ratio: 1 / 1; background-color: #111; border: 2px solid #333;
+margin-bottom: 15px; overflow: hidden; position: relative; display: flex; justify-content: center; align-items: center;
+}
+.thumb-image-box img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s; }
+.work-card:hover .thumb-image-box img { transform: scale(1.05); }
+
+.thumb-placeholder {
+position: absolute; color: #444; font-family: var(--font-en); font-size: 14px; text-align: center; z-index: 0;
+}
+.thumb-overlay {
+position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.7);
+display: flex; justify-content: center; align-items: center; opacity: 0; transition: opacity 0.2s;
+color: var(--save-yellow); font-family: var(--font-en); font-size: 14px; border: 2px dashed var(--save-yellow); z-index: 2;
+}
+.work-thumb-link:hover .thumb-overlay { opacity: 1; }
+
+.work-title { font-size: 18px; color: var(--ui-white); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+.work-title::after { content: "♥ OPEN"; font-size: 12px; color: var(--soul-red); font-family: var(--font-en); }
+
+.work-tags { font-size: 12px; color: var(--hp-green); margin-bottom: 12px; font-family: var(--font-en); }
+.work-desc { font-size: 14px; color: #ccc; flex-grow: 1; }
+
+/* ================= PROFILE ================= */
+.profile-flex { display: flex; gap: 30px; align-items: center; }
+.profile-icon {
+width: 120px; height: 120px; border: var(--border-pixel); display: flex; justify-content: center; align-items: center; font-size: 48px; background-color: #111; flex-shrink: 0;
+overflow: hidden; position: relative; /* ←追加：画像が枠からはみ出ないように */
+}
+/* ↓ここから追加：プロフィール写真用のスタイル */
+.profile-icon img {
+width: 100%; height: 100%; object-fit: cover; position: relative; z-index: 1;
+}
+.profile-placeholder {
+position: absolute; color: var(--ui-white); z-index: 0;
+}
+
+/* ================= 作品詳細ページ（モーダル） ================= */
+.work-page-modal {
+display: none; position: fixed; z-index: 1000; top: 0; left: 0; width: 100%; height: 100%;
+background-color: rgba(0, 0, 0, 0.95); overflow-y: auto; padding: 40px 20px;
+}
+.work-page-content {
+background-color: var(--bg-black); border: 4px solid var(--save-yellow); max-width: 900px;
+margin: 0 auto; padding: 40px; position: relative; box-shadow: 0 0 30px rgba(255, 255, 0, 0.2);
+}
+
+.btn-back {
+display: inline-flex; align-items: center; background-color: var(--bg-black); color: var(--ui-white);
+border: 2px solid var(--soul-red); padding: 12px 24px; font-family: var(--font-en); font-size: 14px;
+text-decoration: none; cursor: pointer; transition: all 0.2s; margin-bottom: 30px;
+}
+.btn-back:hover { background-color: var(--soul-red); color: var(--save-yellow); box-shadow: 0 0 10px var(--soul-red); }
+.btn-back::before { content: "♥ "; color: var(--soul-red); margin-right: 8px; }
+.btn-back:hover::before { color: var(--save-yellow); }
+
+/* p5.jsのキャンバスを収めるボックス */
+.work-canvas-box {
+width: 100%; max-width: 750px; margin: 30px auto; aspect-ratio: 1 / 1;
+border: var(--border-pixel); background-color: #111; display: flex; justify-content: center; align-items: center; position: relative;
+}
+.work-canvas-box canvas {
+width: 100% !important; height: 100% !important; object-fit: contain; cursor: crosshair;
+}
+
+.work-detail-box { border-top: 2px dashed #444; padding-top: 30px; margin-top: 30px; text-align: left; }
+.work-detail-title { font-family: var(--font-en); font-size: 22px; color: var(--save-yellow); margin-bottom: 15px; }
+
+.instruction-box {
+background-color: #111; border: 2px solid var(--hp-green); padding: 20px; margin: 20px 0; font-size: 16px; color: var(--hp-green); line-height: 1.8;
+}
+
+@media (max-width: 900px) {
+body { flex-direction: column; }
+.sidebar { width: 100%; height: auto; position: relative; border-right: none; border-bottom: var(--border-pixel); }
+.main-content { margin-left: 0; width: 100%; padding: 20px; }
+.works-grid { grid-template-columns: 1fr; }
+.profile-flex { flex-direction: column; text-align: center; }
+.work-page-content { padding: 20px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ================= 左サイドバー ================= -->
+<aside class="sidebar">
+<div>
+<a href="#" class="logo">
+<span class="logo-main">KOKO’S DIGITAL<br>PORTFOLIO</span>
+<span class="logo-sub">DIGITAL ART WORKS</span>
+</a>
+<ul class="nav-list">
+<li class="nav-item"><a href="#works" class="nav-link">WORKS</a></li>
+<li class="nav-item"><a href="#profile" class="nav-link">PROFILE</a></li>
+</ul>
+</div>
+<div class="sidebar-footer">
+<p>HP: 10 / 10</p>
+<p>&copy; 2026 KOKO NAGATA</p>
+</div>
+</aside>
+
+<!-- ================= メインコンテンツ ================= -->
+<main class="main-content">
+
+<div class="pixel-box">
+<p style="font-size: 20px;">* あらわれたのは、今までにつくった <br>プログラミング作品の むれだ！</p>
+<p style="color: var(--save-yellow); margin-top: 10px;">* サムネイルを タッチして その場で操作して 遊べるぞ！</p>
+</div>
+
+<!-- ================= WORKS（作品ギャラリー：全10作品） ================= -->
+<section id="works" class="pixel-box">
+<h2 class="section-title">WORKS</h2>
+<div class="works-grid">
+
+<!-- 作品 1：幾何学タイル -->
+<div class="work-card">
+<a href="javascript:void(0);" onclick="openWorkPage('work1')" class="work-thumb-link">
+<div class="thumb-image-box">
+<span class="thumb-placeholder"></span>
+<img src="images/幾何学.png" alt="幾何学タイル" onerror="this.style.display='none'">
+<div class="thumb-overlay">♥ TOUCH TO OPEN ♥</div>
+</div>
+<h3 class="work-title">GEOMETRIC TILES</h3>
+</a>
+<div class="work-tags">#Processing #Generative #Geometry</div>
+<p class="work-desc">座標の回転とカラーパレットの規則性を組み合わせた幾何学的タイルパターン描画。扇形の向きと4色の色彩が数学的ルールに従って緻密に展開します。</p>
+</div>
+
+<!-- 作品 2：フラワー時計 -->
+<div class="work-card">
+<a href="javascript:void(0);" onclick="openWorkPage('work2')" class="work-thumb-link">
+<div class="thumb-image-box">
+<span class="thumb-placeholder"></span>
+<img src="images/花の時計.png" alt="フラワー時計" onerror="this.style.display='none'">
+<div class="thumb-overlay">♥ TOUCH TO OPEN ♥</div>
+</div>
+<h3 class="work-title">FLOWER CLOCK</h3>
+</a>
+<div class="work-tags">#Processing #Clock #Realtime #Art</div>
+<p class="work-desc">現実の現在時刻（時・分・秒）と完全に同期して針が動くリアルタイムアナログ時計。周囲に配置された24個の優雅な花びらとパール装飾が回転します。</p>
+</div>
+
+<!-- 作品 3：万華鏡対称お絵かきツール -->
+<div class="work-card">
+<a href="javascript:void(0);" onclick="openWorkPage('work3')" class="work-thumb-link">
+<div class="thumb-image-box">
+<span class="thumb-placeholder"></span>
+<img src="images/お絵描き.png" alt="万華鏡ツール" onerror="this.style.display='none'">
+<div class="thumb-overlay">♥ TOUCH TO OPEN ♥</div>
+</div>
+<h3 class="work-title">KALEIDOSCOPE DRAW</h3>
+</a>
+<div class="work-tags">#Processing #Interactive #Tool #Symmetry</div>
+<p class="work-desc">【マウス操作で描ける！】ドラッグするとパステルカラーの美しい光線が6方向へ対称＆反転描画されるお絵かきツール。[C]キーでクリア可能です。</p>
+</div>
+
+<!-- 作品 4：フローティングフラワー -->
+<div class="work-card">
+<a href="javascript:void(0);" onclick="openWorkPage('work4')" class="work-thumb-link">
+<div class="thumb-image-box">
+<span class="thumb-placeholder"></span>
+<img src="images/花爆発.png" alt="フローティングフラワー" onerror="this.style.display='none'">
+<div class="thumb-overlay">♥ TOUCH TO OPEN ♥</div>
+</div>
+<h3 class="work-title">FLOATING FLOWERS</h3>
+</a>
+<div class="work-tags">#Processing #Simulation #Physics #Interactive</div>
+<p class="work-desc">【マウス引力＆クリック爆発！】画面を舞う40個の花たちがマウスカーソルに引き寄せられる物理シミュレーション。クリックで花が弾け飛びます。</p>
+</div>
+
+<!-- 作品 5：地動説 vs 天動説シミュレーション -->
+<div class="work-card">
+<a href="javascript:void(0);" onclick="openWorkPage('work5')" class="work-thumb-link">
+<div class="thumb-image-box">
+<span class="thumb-placeholder"></span>
+<img src="images/地動説天動説.png" alt="地動説vs天動説" onerror="this.style.display='none'">
+<div class="thumb-overlay">♥ TOUCH TO OPEN ♥</div>
+</div>
+<h3 class="work-title">HELIOCENTRIC vs GEOCENTRIC</h3>
+</a>
+<div class="work-tags">#p5.js #Simulation #Astronomy #Math</div>
+<p class="work-desc">【視点切り替え実験！】太陽中心の「地動説」と、地球中心の「天動説」で惑星の軌跡（Trail）がどう変わるかを比較検証する天体シミュレーション。</p>
+</div>
+
+<!-- 作品 6：あおむしとおやつ（リンゴ探索） -->
+<div class="work-card">
+<a href="javascript:void(0);" onclick="openWorkPage('work6')" class="work-thumb-link">
+<div class="thumb-image-box">
+<span class="thumb-placeholder"></span>
+<img src="images/いも虫とりんご.png" alt="あおむし" onerror="this.style.display='none'">
+<div class="thumb-overlay">♥ TOUCH TO OPEN ♥</div>
+</div>
+<h3 class="work-title">HUNGRY CATERPILLAR</h3>
+</a>
+<div class="work-tags">#p5.js #IK #Animation #Interactive #Game</div>
+<p class="work-desc">【クリックでリンゴを配置！】サイン波（sin）の伸び縮みリズムで「にょきにょき」とリアルに歩くあおむしのシミュレーション。目標へ向かって向きを変えます。</p>
+</div>
+
+<!-- 作品 7：虫歯菌 vs 白い歯 シューティングゲーム -->
+<div class="work-card">
+<a href="javascript:void(0);" onclick="openWorkPage('work7')" class="work-thumb-link">
+<div class="thumb-image-box">
+<span class="thumb-placeholder"></span>
+<img src="images/虫歯のたたかい.png" alt="シューティングゲーム" onerror="this.style.display='none'">
+<div class="thumb-overlay">♥ TOUCH TO OPEN ♥</div>
+</div>
+<h3 class="work-title">TOOTH DEFENDERS</h3>
+</a>
+<div class="work-tags">#p5.js #Game #Shooting #OOP</div>
+<p class="work-desc">【楽しい虫歯シューティング！】虫歯菌を操り、白い歯を倒すシューティングゲーム。歯のダメージ感染表現や当たり判定にこだわりました。</p>
+</div>
+
+<!-- 作品 8：お風呂場の鏡拭き (MISTY MIRROR) -->
+<div class="work-card">
+  <a href="javascript:void(0);" onclick="openWorkPage('work8')" class="work-thumb-link">
+    <div class="thumb-image-box">
+      <span class="thumb-placeholder">
+      <img src="images/お風呂の鏡.png" alt="鏡拭きシミュレーション" onerror="this.style.display='none'">
+      <div class="thumb-overlay">♥ TOUCH TO OPEN ♥</div>
+    </div>
+    <h3 class="work-title">MISTY MIRROR</h3>
+  </a>
+  <div class="work-tags">#p5.js #Simulation #Interactive #Art</div>
+  <p class="work-desc">【マウスで曇りをキュッキュッと拭く！】湯気で曇ったお風呂場の鏡をゴシゴシ綺麗にするインタラクティブ・アート。時間が経つとまた曇ってきます。</p>
+</div>
+
+<!-- 作品 9：迷路ゲーム (MAZE RUNNER) -->
+<div class="work-card">
+  <a href="javascript:void(0);" onclick="openWorkPage('work9')" class="work-thumb-link">
+    <div class="thumb-image-box">
+      <span class="thumb-placeholder">
+      <img src="images/迷路.png" alt="迷路ゲーム" onerror="this.style.display='none'">
+      <div class="thumb-overlay">♥ TOUCH TO OPEN ♥</div>
+    </div>
+    <h3 class="work-title">MAZE RUNNER</h3>
+  </a>
+  <div class="work-tags">#p5.js #Game #Maze #Logic</div>
+  <p class="work-desc">【矢印キーで挑戦！】迷路自動生成ゲーム。スタートからゴールを目指します。シックなデザインとスムーズな軌跡描画が特徴です。</p>
+</div>
+
+<!-- 作品 10：流れ星の夜空 (STARLIGHT NIGHT) -->
+<div class="work-card">
+  <a href="javascript:void(0);" onclick="openWorkPage('work10')" class="work-thumb-link">
+    <div class="thumb-image-box">
+      <span class="thumb-placeholder">
+      <img src="images/流れ星.png" alt="星空アート" onerror="this.style.display='none'">
+      <div class="thumb-overlay">♥ TOUCH TO OPEN ♥</div>
+    </div>
+    <h3 class="work-title">STARLIGHT NIGHT</h3>
+  </a>
+  <div class="work-tags">#p5.js #Simulation #Art #Interaction</div>
+  <p class="work-desc">【クリックで奇跡が起きる！】夜空をタップすると、ランダムな確率で流れ星が出現するインタラクティブ・アート。星々の点滅と山のシルエットが静寂な夜を演出します。</p>
+</div>
+
+</div>
+</section>
+
+<!-- ================= PROFILE ================= -->
+<section id="profile" class="pixel-box">
+<h2 class="section-title">PROFILE</h2>
+<div class="profile-flex">
+<div class="profile-icon">
+  <span class="profile-placeholder"></span>
+  <img src="images/写真.png" alt="KOKO NAGATA" onerror="this.style.display='none'">
+</div>
+<div class="profile-text">
+<h3>KOKO NAGATA (LV 22)</h3>
+<p style="color: var(--save-yellow); margin-bottom: 10px;">* こうげき 15 / ぼうぎょ 7 / プログラミング歴 3ヶ月</p>
+<p>
+デザイン研究科の大学院生です。<br>
+Processing / p5.js を楽しく学んで、作品を制作しています。
+</div>
+</section>
+
+</main>
+
+
+<!-- ========================================================================= -->
+<!-- 作品詳細ページ -->
+<!-- ========================================================================= -->
+<div id="work-page" class="work-page-modal">
+<div class="work-page-content">
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+<button class="btn-back" onclick="closeWorkPage()">BACK TO WORKS</button>
+<span style="font-family: var(--font-en); color: #888;">p5.js REALTIME ENGINE</span>
+</div>
+
+<h2 id="page-title" class="work-detail-title">WORK TITLE</h2>
+<p id="page-tags" style="color: var(--hp-green); font-family: var(--font-en); margin-bottom: 20px;">#Tags</p>
+<!-- ここに選んだ作品のキャンバスが生成されます -->
+<div class="work-canvas-box" id="canvas-container"></div>
+
+<div class="work-detail-box">
+<h3 style="font-size: 18px; color: var(--ui-white); margin-bottom: 10px;">* 作品の詳しい内容</h3>
+<p id="page-desc" style="line-height: 1.8; color: #ddd;"></p>
+<div id="page-instruction-box" class="instruction-box" style="display: none;">
+<strong style="display: block; font-size: 18px; margin-bottom: 10px; color: var(--save-yellow);">【 遊び方・操作方法 】</strong>
+<span id="page-instruction"></span>
+</div>
+</div>
+
+<div style="text-align: center; margin-top: 40px;">
+<button class="btn-back" onclick="closeWorkPage()">BACK TO WORKS</button>
+</div>
+
+</div>
+</div>
+
+
+<!-- ================= 作品の切り替えと p5.js コード（全10作品分） ================= -->
+<script>
+const worksData = {
+work1: {
+title: "GEOMETRIC TILES",
+tags: "#Processing #Generative #Geometry",
+desc: "80×80pxのグリッドごとに、偶数・奇数の座標ルールによって扇形の向きを変え、濃い青・水色・薄水色・グレー青の4色パレットを規則的に配置した幾何学ジェネラティブアートです。",
+instruction: null
+},
+work2: {
+title: "FLOWER CLOCK",
+tags: "#Processing #Clock #Realtime #Art",
+desc: "あなたのパソコンの「現在時刻（時・分・秒）」と完全に同期して時を刻むリアルタイムアナログ時計です。周囲を囲む24個の花びらとパール、文字盤のブラウン＆ゴールドの配色にこだわり、秒針の美しい残像軌跡を再現しました。",
+instruction: "★ あなたのスマホやパソコンの時間とリアルタイムに連動して、優雅に針と花が動き続けます。"
+},
+work3: {
+title: "KALEIDOSCOPE DRAW",
+tags: "#Processing #Interactive #Tool #Symmetry",
+desc: "万華鏡のように6方向に反転コピーされる対称お絵かきツールです。パステルカラーの配列から自動で色が選択され、線幅もランダムに変化するため、適当に線を引くだけで美しい幾何学模様が完成します。",
+instruction: "● 【マウスでドラッグ】キャンバス上をドラッグして、自由に線を描こう！<br>● 【 [C] キーを押す 】画面がクリアされて、新しく描き直せます。<br>● 【 [S] キーを押す 】描いた絵をPNG画像として保存できます。"
+},
+work4: {
+title: "FLOATING FLOWERS",
+tags: "#Processing #Simulation #Physics #Interactive",
+desc: "夜空を漂う40個のパステルカラーの花たちが、マウスカーソルの位置（引力源）に向かって引き寄せられる物理演算シミュレーションです。花ごとにサイズや回転速度、ゆらぎの周期を変え、生き物のような滑らかな動きを追求しました。",
+instruction: "● 【マウスを動かす】画面の中でカーソルを動かすと、花たちが引力でふわふわ追いかけてきます！<br>● 【画面をクリック】クリックするとエネルギーが弾けて、花びらが一斉に四方へ吹き飛びます！"
+},
+work5: {
+title: "HELIOCENTRIC vs GEOCENTRIC",
+tags: "#p5.js #Simulation #Astronomy #Math",
+desc: "太陽が中心の「地動説（Heliocentric）」と、地球が中心の「天動説（Geocentric）」で、各惑星の軌道がどのように見えるかを比較できる天体物理シミュレーションです。2000フレーム分の過去軌跡（Trail）をリアルタイムに計算し、天動説のときに現れる幾何学的な「ループ（逆行軌道）」を可視化しました。",
+instruction: "● 【 [1] キーを押す 】地動説モード（太陽中心）に切り替えます。<br>● 【 [2] キーを押す 】天動説モード（地球中心）に切り替えます。複雑で美しい逆行軌道の幾何学模様を観察してみてください！"
+},
+work6: {
+title: "HUNGRY CATERPILLAR",
+tags: "#p5.js #IK #Animation #Interactive #Game",
+desc: "サイン波（sin）の周期運動を利用して、体節を「にょきにょき」と縮めて伸ばすあおむし（芋虫）の歩行アニメーションです。マウスでクリックした位置に好物の「リンゴ」が出現すると、目標のベクトル（Vector）に向かって加速度を調整しながら自律的に進み、見事食べると停止します。",
+instruction: "● 【画面をクリック】キャンバス内の好きな場所をクリックすると、そこに美味しそうなリンゴが出現！あおむしが一目散に歩いて食べに向かいます。"
+},
+work7: {
+title: "TOOTH DEFENDERS (シューティングゲーム)",
+tags: "#p5.js #Game #Shooting #OOP",
+desc: "虫歯菌（自機）を操作して、白い歯（ボス）を攻撃する本格的なシューティングゲームです。弾とレーザーの当たり判定処理、クラス継承（Bulletを継承したLaserクラス）を用いたオブジェクト指向設計、歯のHPが減ると「虫歯（黒ずんだ感染状態）」に変化するビジュアルギミックを取り入れました。",
+instruction: "● 【画面を1回クリック】ゲームがスタートします！<br>● 【マウス移動】虫歯菌（自機）がマウスカーソルに合わせて移動します。ボスの泡攻撃を避けよう！<br>● 【クリック】レーザーを連射して白い歯（ボス）を攻撃！HPをゼロにすればGAME CLEARです！"
+},
+// ★ 追加データ：作品8（ここから）
+work8: {
+    title: "MISTY MIRROR",
+    tags: "#p5.js #Simulation #Interactive #Art",
+    desc: "お風呂場や洗面台の鏡が湯気で真っ白に曇っていく様子と、それを手やタオルでキュッキュッと拭き取る気持ちよさを再現したシミュレーションです。80×80のグリッド状の二次元配列で曇り濃度（アルファ値）を管理。拭き取っても時間が経つと再び徐々に曇ってくるリアルな自然現象を表現し、背景のタイルや収納ラック、蛇口などの細かいアートワークにもこだわりました。",
+    instruction: "● 【マウスでドラッグ（画面を押し続ける）】鏡の上をゴシゴシとドラッグすると、曇りが拭き取れて綺麗な鏡面が現れます！<br>● 手を止めてしばらく見つめていると、湯気の効果でまた少しずつ白く曇っていきます。"
+  },
+// ★ 追加データ：作品9（ここから）
+work9: {
+    title: "MAZE RUNNER",
+    tags: "#p5.js #Game #Maze #Logic",
+    desc: "棒倒し法アルゴリズム（Even cells with pillars, dropping walls to adjacent open cells）を用いて毎回異なる迷路を自動生成します。プレイヤーの通った軌跡をネオンシアンの美しいラインで記録。壁にぶつかったときのフラッシュや、ゴール時の紙吹雪パーティクルなど、ゲームの「手触り（ゲームジュース）」にこだわりました。",
+    instruction: "● 【矢印キー（↑↓←→）】プレイヤー（青い円）を移動させてゴールを目指そう！<br>● 【NEW MAZE ボタンをクリック】いつでも新しい迷路を生成し直せます。<br>● クリア後は画面のどこをクリックしても次の迷路へ進みます。"
+  },
+  work10: {
+    title: "STARLIGHT NIGHT",
+    tags: "#p5.js #Simulation #Art #Interaction",
+    desc: "マウスをクリックすると、夜空にランダムな確率で流れ星が出現するインタラクティブ・アートです。出現個数は 0個（35%）から、最大の20個オーバー（0.7%の超大当たり！）まで確率によって変化。背景の星々の滑らかなアルファ点滅と、3層の山のシルエットが静寂で深い夜を演出します。",
+    instruction: "● 【画面をクリック / タップ】夜空に流れ星が発生します！（※イベントが終了するまで次のクリックは待機されます）<br>● 何回もクリックして、激レアな「流星群」を引き当ててみてください！"
+  }
+};
+
+let currentP5 = null;
+
+function openWorkPage(workKey) {
+const data = worksData[workKey];
+document.getElementById("page-title").innerText = data.title;
+document.getElementById("page-tags").innerText = data.tags;
+document.getElementById("page-desc").innerHTML = data.desc;
+const instrBox = document.getElementById("page-instruction-box");
+if (data.instruction) {
+document.getElementById("page-instruction").innerHTML = data.instruction;
+instrBox.style.display = "block";
+} else {
+instrBox.style.display = "none";
+}
+if (currentP5) currentP5.remove();
+
+if (workKey === 'work1') currentP5 = new p5(sketchWork1, 'canvas-container');
+if (workKey === 'work2') currentP5 = new p5(sketchWork2, 'canvas-container');
+if (workKey === 'work3') currentP5 = new p5(sketchWork3, 'canvas-container');
+if (workKey === 'work4') currentP5 = new p5(sketchWork4, 'canvas-container');
+if (workKey === 'work5') currentP5 = new p5(sketchWork5, 'canvas-container');
+if (workKey === 'work6') currentP5 = new p5(sketchWork6, 'canvas-container');
+if (workKey === 'work7') currentP5 = new p5(sketchWork7, 'canvas-container');
+// ★ 追加分岐：作品8〜10（ここから）
+if (workKey === 'work8') currentP5 = new p5(sketchWork8, 'canvas-container');
+if (workKey === 'work9') currentP5 = new p5(sketchWork9, 'canvas-container');
+if (workKey === 'work10') currentP5 = new p5(sketchWork10, 'canvas-container');
+// ★ 追加分岐：作品8〜10（ここまで）
+
+document.body.style.overflow = "hidden";
+const workPage = document.getElementById("work-page");
+workPage.style.display = "block";
+workPage.scrollTop = 0;
+}
+
+function closeWorkPage() {
+if (currentP5) {
+currentP5.remove();
+currentP5 = null;
+}
+document.getElementById("work-page").style.display = "none";
+document.body.style.overflow = "auto";
+}
+
+// =========================================================================
+// 各作品の p5.js コード
+// =========================================================================
+
+// ▼ 作品1：幾何学タイル ▼
+const sketchWork1 = (p) => {
+let c = 80;
+p.setup = () => { p.createCanvas(800, 800); p.noStroke(); };
+p.draw = () => {
+p.background(240);
+for (let y = 0; y < 800; y += c) {
+for (let x = 0; x < 800; x += c) {
+p.push(); p.translate(x + c / 2, y + c / 2);
+if (p.floor(x / c + y / c) % 2 === 0) p.rotate(0);
+else p.rotate(p.HALF_PI);
+let colorType = p.floor(x / c + y / c) % 4;
+if (colorType === 0) p.fill(0, 150, 160);
+if (colorType === 1) p.fill(120, 170, 180);
+if (colorType === 2) p.fill(150, 185, 195);
+if (colorType === 3) p.fill(130, 145, 160);
+p.arc(-c / 2, -c / 2, c, c, 0, p.HALF_PI);
+p.arc(c / 2, -c / 2, c, c, p.HALF_PI, p.PI);
+p.arc(-c / 2, c / 2, c, c, -p.HALF_PI, 0);
+p.arc(c / 2, c / 2, c, c, p.PI, p.PI + p.HALF_PI);
+p.pop();
+}
+}
+p.noLoop();
+};
+};
+
+// ▼ 作品2：フラワー時計 ▼
+const sketchWork2 = (p) => {
+let cx = 400, cy = 400;
+let bg1 = '#F6F6F6', bg2 = '#EDEDED', flower = '#FFD76A', pearl = '#FFF9F0', ring = '#E6D4B5', face = '#F7F2EA', brown = '#4A3526', gold = '#C6A26B';
+let bg; const FLOWER_COUNT = 24; let flowerRot = [];
+p.setup = () => {
+p.createCanvas(800, 800); p.smooth(8); p.strokeCap(p.ROUND);
+for (let i = 0; i < FLOWER_COUNT; i++) flowerRot[i] = p.random(p.TWO_PI);
+bg = p.createGraphics(800, 800);
+let c1 = p.color(bg1), c2 = p.color(bg2);
+for (let i = 0; i < 800; i++) {
+let inter = p.map(i, 0, 800, 0, 1);
+bg.stroke(p.lerpColor(c1, c2, inter)); bg.line(0, i, 800, i);
+}
+};
+p.draw = () => {
+p.image(bg, 0, 0); p.translate(cx, cy);
+let s = p.second(), m = p.minute() + s / 60.0, h = p.hour() % 12 + m / 60.0;
+p.noFill(); p.stroke(ring); p.strokeWeight(55); p.circle(0, 0, 625);
+let radius = 320;
+for (let i = 0; i < FLOWER_COUNT; i++) {
+let a = i * p.TWO_PI / FLOWER_COUNT;
+drawFlower(p.cos(a) * radius, p.sin(a) * radius, 65, flowerRot[i]);
+}
+p.noStroke(); p.fill(face); p.circle(0, 0, 520);
+p.fill(brown);
+for (let i = 0; i < 60; i++) {
+let a = i * p.TWO_PI / 60; p.circle(p.cos(a) * 240, p.sin(a) * 240, i % 5 === 0 ? 6 : 3);
+}
+p.textAlign(p.CENTER, p.CENTER); p.textSize(48); p.fill(brown);
+p.text("12", 0, -200); p.text("3", 200, 0); p.text("6", 0, 200); p.text("9", -200, 0);
+let L = 240, secAngle = p.radians(s * (360.0 / 60.0));
+for (let i = 0; i < 120; i++) {
+let pt = i / 120.0, past = secAngle - pt * p.PI;
+p.push(); p.rotate(past);
+let trailColor = p.color(gold); trailColor.setAlpha(p.map(pt, 0, 1, 140, 0));
+p.stroke(trailColor); p.strokeWeight(4); p.line(0, -L, 0, -L - 6); p.pop();
+}
+p.push(); p.rotate(p.radians(s * (360.0 / 60.0))); p.stroke(gold); p.strokeWeight(3); p.line(0, 0, 0, -240); p.pop();
+p.push(); p.rotate(p.radians(m * (360.0 / 60.0))); p.stroke(brown); p.strokeWeight(8); p.line(0, 0, 0, -190); p.pop();
+p.push(); p.rotate(p.radians(h * (360.0 / 12.0))); p.stroke(brown); p.strokeWeight(12); p.line(0, 0, 0, -130); p.pop();
+p.fill(gold); p.noStroke(); p.circle(0, 0, 18);
+};
+function drawFlower(x, y, s, r) {
+p.push(); p.translate(x, y); p.rotate(r); p.noStroke(); p.fill(flower);
+for (let i = 0; i < 4; i++) {
+let px = p.cos(p.TWO_PI / 4 * i) * s * 0.35, py = p.sin(p.TWO_PI / 4 * i) * s * 0.35;
+p.circle(px, py, s * 0.65);
+}
+p.fill(pearl); p.circle(0, 0, s * 0.45); p.pop();
+}
+};
+
+// ▼ 作品3：万華鏡対称お絵かきツール ▼
+const sketchWork3 = (p) => {
+let taishou = 6, angle, palette = [];
+p.setup = () => {
+p.createCanvas(800, 800); p.background(0); angle = p.TWO_PI / taishou;
+palette = [ p.color(255, 170, 200), p.color(255, 200, 230), p.color(255, 210, 150), p.color(255, 240, 170), p.color(180, 230, 255), p.color(200, 255, 220), p.color(220, 210, 255), p.color(255, 190, 240) ];
+};
+p.draw = () => {
+if (p.mouseIsPressed) {
+p.push(); p.translate(p.width / 2, p.height / 2);
+let mx = p.mouseX - p.width / 2, my = p.mouseY - p.height / 2, pmx = p.pmouseX - p.width / 2, pmy = p.pmouseY - p.height / 2;
+p.stroke(p.random(palette)); p.strokeWeight(p.random(2, 8));
+for (let i = 0; i < taishou; i++) {
+p.rotate(angle); p.line(mx, my, pmx, pmy);
+p.push(); p.scale(1, -1); p.line(mx, my, pmx, pmy); p.pop();
+}
+p.pop();
+}
+};
+p.keyPressed = () => {
+if (p.key === 'c' || p.key === 'C') p.background(0);
+if (p.key === 's' || p.key === 'S') p.saveCanvas("DDS_04_G6126004_NagataKoko", "png");
+};
+};
+
+// ▼ 作品4：フローティングフラワー ▼
+const sketchWork4 = (p) => {
+let num = 40, x = new Array(num), y = new Array(num), size = new Array(num), speed = new Array(num), vx = new Array(num), vy = new Array(num), windStrength = 0.05, palette = [];
+p.setup = () => {
+p.createCanvas(800, 800);
+palette = [ p.color(255, 170, 200), p.color(255, 220, 120), p.color(180, 230, 255), p.color(200, 255, 220), p.color(220, 200, 255) ];
+for (let i = 0; i < num; i++) {
+x[i] = p.random(p.width); y[i] = p.random(p.height); size[i] = p.random(40, 100); speed[i] = p.random(0.02, 0.05); vx[i] = p.random(-1, 1); vy[i] = p.random(-1, 1);
+}
+};
+p.draw = () => {
+p.background(20, 30, 40);
+for (let i = 0; i < num; i++) {
+let dx = p.mouseX - x[i], dy = p.mouseY - y[i], d = p.sqrt(dx * dx + dy * dy);
+let force = 1.0 / (d * 0.05 + 1);
+vx[i] += dx * force * windStrength; vy[i] += dy * force * windStrength;
+vx[i] += p.cos(p.frameCount * speed[i]) * 0.1; vy[i] += p.sin(p.frameCount * speed[i]) * 0.1;
+vx[i] *= 0.92; vy[i] *= 0.92; x[i] += vx[i]; y[i] += vy[i];
+p.push(); p.translate(x[i], y[i]); p.rotate(p.cos(p.frameCount * speed[i]) * 0.5); flower(0, 0, size[i], palette[i % palette.length]); p.pop();
+}
+};
+function flower(xPos, yPos, s, c) {
+p.noStroke(); p.fill(c);
+for (let i = 0; i < 6; i++) {
+let angle = p.TWO_PI / 6 * i, px = p.cos(angle) * s * 0.3, py = p.sin(angle) * s * 0.3; p.circle(px, py, s * 0.5);
+}
+p.fill(255, 230, 120); p.circle(xPos, yPos, s * 0.4);
+}
+p.mousePressed = () => {
+for (let i = 0; i < num; i++) { vx[i] += p.random(-80, 80); vy[i] += p.random(-80, 80); }
+};
+};
+
+// ▼ 作品5：地動説と天動説の比較シミュレーション ▼
+const sketchWork5 = (p) => {
+let planets = [], stars = [], viewMode = 0, pastMode = 0;
+const maxTrail = 2000;
+let sunTrailX = new Array(maxTrail).fill(0), sunTrailY = new Array(maxTrail).fill(0), sunTrailCount = 0;
+p.setup = () => {
+p.createCanvas(800, 800);
+for (let i = 0; i < 300; i++) stars[i] = new Star();
+planets[0] = new Planet("Mercury", 70, 8, 0.040, p.color(180));
+planets[1] = new Planet("Venus", 110, 14, 0.015, p.color(255, 190, 120));
+planets[2] = new Planet("Earth", 160, 15, 0.010, p.color(100, 180, 255));
+planets[3] = new Planet("Mars", 220, 12, 0.008, p.color(255, 120, 100));
+planets[4] = new Planet("Jupiter", 300, 32, 0.002, p.color(220, 170, 120));
+planets[5] = new Planet("Saturn", 380, 28, 0.0009, p.color(220, 200, 140));
+planets[6] = new Planet("Uranus", 450, 22, 0.0004, p.color(150, 220, 255));
+planets[7] = new Planet("Neptune", 520, 22, 0.0001, p.color(100, 130, 255));
+};
+p.draw = () => {
+p.fill(0, 40); p.rect(0, 0, p.width, p.height);
+for (let i = 0; i < stars.length; i++) { stars[i].update(); stars[i].display(); }
+if (viewMode !== pastMode) {
+for (let i = 0; i < planets.length; i++) planets[i].trailCount = 0;
+sunTrailCount = 0; pastMode = viewMode;
+}
+let centerX = 0, centerY = 0;
+if (viewMode === 0) { centerX = p.width / 2; centerY = p.height / 2; }
+else { centerX = planets[2].getAbsX(); centerY = planets[2].getAbsY(); }
+for (let i = 0; i < planets.length; i++) planets[i].update();
+let sunRelX = p.width / 2 - centerX, sunRelY = p.height / 2 - centerY;
+for (let i = maxTrail - 1; i > 0; i--) { sunTrailX[i] = sunTrailX[i - 1]; sunTrailY[i] = sunTrailY[i - 1]; }
+sunTrailX[0] = sunRelX; sunTrailY[0] = sunRelY;
+if (sunTrailCount < maxTrail) sunTrailCount++;
+p.stroke(255, 220, 100, 80);
+for (let i = 0; i < sunTrailCount - 1; i++) {
+p.line(p.width / 2 + sunTrailX[i], p.height / 2 + sunTrailY[i], p.width / 2 + sunTrailX[i + 1], p.height / 2 + sunTrailY[i + 1]);
+}
+p.fill(255, 220, 100); p.noStroke(); p.ellipse(p.width / 2 + sunRelX, p.height / 2 + sunRelY, 60, 60);
+p.fill(255); p.text("Sun", p.width / 2 + sunRelX + 8, p.height / 2 + sunRelY);
+for (let i = 0; i < planets.length; i++) planets[i].display(centerX, centerY);
+p.fill(255); p.textSize(16);
+if (viewMode === 0) { p.fill(255, 200, 100); p.text("Current Mode: Heliocentric (Sun is the center)", 10, 25); }
+else { p.fill(100, 200, 255); p.text("Current Mode: Geocentric (Earth is the center)", 10, 25); }
+p.fill(255); p.textSize(14); p.text("Press '1' -> Heliocentric Theory ", 10, 50); p.text("Press '2' -> Geocentric Theory ", 10, 70);
+};
+p.keyPressed = () => { if (p.key === '1') viewMode = 0; else if (p.key === '2') viewMode = 1; };
+class Planet {
+constructor(n, d, s, sp, col) {
+this.name = n; this.distance = d; this.size = s; this.speed = sp; this.baseColor = col;
+this.angle = p.radians(p.random(360));
+this.trailX = new Array(maxTrail).fill(0); this.trailY = new Array(maxTrail).fill(0); this.trailCount = 0;
+}
+update() { this.angle += this.speed; }
+getAbsX() { return p.width / 2 + p.cos(this.angle) * this.distance; }
+getAbsY() { return p.height / 2 + p.sin(this.angle) * this.distance; }
+display(centerX, centerY) {
+let absX = this.getAbsX(), absY = this.getAbsY();
+let relX = absX - centerX, relY = absY - centerY;
+for (let i = maxTrail - 1; i > 0; i--) { this.trailX[i] = this.trailX[i - 1]; this.trailY[i] = this.trailY[i - 1]; }
+this.trailX[0] = relX; this.trailY[0] = relY;
+if (this.trailCount < maxTrail) this.trailCount++;
+let trailCol = p.color(this.baseColor); trailCol.setAlpha(90); p.stroke(trailCol);
+for (let i = 0; i < this.trailCount - 1; i++) {
+p.line(p.width / 2 + this.trailX[i], p.height / 2 + this.trailY[i], p.width / 2 + this.trailX[i + 1], p.height / 2 + this.trailY[i + 1]);
+}
+p.noStroke(); p.fill(this.baseColor); p.ellipse(p.width / 2 + relX, p.height / 2 + relY, this.size, this.size);
+p.fill(255); p.text(this.name, p.width / 2 + relX + 8, p.height / 2 + relY);
+}
+}
+class Star {
+constructor() {
+this.x = p.random(p.width); this.y = p.random(p.height);
+this.size = p.random(1.5, 3.5); this.alpha = p.random(100, 255); this.fadeSpeed = p.random(1, 5);
+}
+update() {
+this.size = p.random(1.5, 3.5); this.alpha += this.fadeSpeed;
+if (this.alpha > 255 || this.alpha < 50) this.fadeSpeed *= -1;
+}
+display() { p.noStroke(); p.fill(255, this.alpha); p.ellipse(this.x, this.y, this.size, this.size); }
+}
+};
+
+// ▼ 作品6：あおむしのリンゴ探索シミュレーション ▼
+const sketchWork6 = (p) => {
+let myCaterpillar, target, isAppleAlive = false;
+p.setup = () => {
+p.createCanvas(800, 800);
+myCaterpillar = new Caterpillar(p.width / 2, p.height / 2);
+target = p.createVector(-100, -100);
+};
+p.draw = () => {
+p.background(240, 255, 240);
+if (isAppleAlive) drawApple(target.x, target.y);
+myCaterpillar.update(target, isAppleAlive);
+myCaterpillar.display(isAppleAlive);
+let dx = target.x - myCaterpillar.location.x, dy = target.y - myCaterpillar.location.y;
+let distance = p.sqrt(dx * dx + dy * dy);
+if (isAppleAlive && distance < 12) { isAppleAlive = false; myCaterpillar.stopMoving(); }
+};
+function drawApple(x, y) {
+p.push(); p.translate(x, y); p.stroke(0); p.strokeWeight(2);
+p.fill(245, 90, 90); p.circle(0, 0, 50);
+p.stroke(100, 60, 30); p.line(0, -15, 0, -35);
+p.stroke(0); p.fill(120, 210, 85); p.triangle(0, -25, 16, -35, 12, -15);
+p.pop();
+}
+p.mousePressed = () => {
+if (p.mouseX >= 0 && p.mouseX <= p.width && p.mouseY >= 0 && p.mouseY <= p.height) {
+if (!isAppleAlive) { target.x = p.mouseX; target.y = p.mouseY; isAppleAlive = true; }
+}
+};
+class Caterpillar {
+constructor(x, y) {
+this.location = p.createVector(x, y); this.velocity = p.createVector(0, 0);
+this.acceleration = p.createVector(0, 0); this.backward = p.createVector(1, 0);
+this.animTime = 0; this.bodyLength = 5;
+}
+update(targetPos, isAppleAlive) {
+if (isAppleAlive) {
+this.animTime += 0.08;
+this.acceleration = p5.Vector.sub(targetPos, this.location);
+this.acceleration.normalize();
+this.backward.x = -this.acceleration.x; this.backward.y = -this.acceleration.y;
+let cycle = (p.sin(this.animTime) + 1.0) / 2.0;
+let pushPower = 0.1 + cycle * 0.5;
+this.acceleration.mult(pushPower);
+this.velocity.add(this.acceleration); this.velocity.mult(0.8);
+this.location.add(this.velocity);
+}
+}
+stopMoving() {
+this.velocity.x = 0; this.velocity.y = 0;
+this.acceleration.x = 0; this.acceleration.y = 0; this.animTime = 0;
+}
+display(isAppleAlive) {
+let cycle = (!isAppleAlive) ? 1.0 : (p.sin(this.animTime) + 1.0) / 2.0;
+let spacing = 15 + cycle * 20, maxArchHeight = (1.0 - cycle) * 45;
+let upDir = p.createVector(-this.backward.y, this.backward.x);
+let forward = p.createVector(-this.backward.x, -this.backward.y);
+for (let i = this.bodyLength - 1; i >= 0; i--) {
+let offset = p.createVector(this.backward.x, this.backward.y); offset.mult(spacing * i);
+let archCurve = p.sin(p.PI * i / (this.bodyLength - 1));
+let archOffset = p.createVector(upDir.x, upDir.y); archOffset.mult(maxArchHeight * archCurve);
+let bodyPos = p.createVector(this.location.x, this.location.y);
+bodyPos.add(offset); bodyPos.add(archOffset);
+p.stroke(0); p.strokeWeight(2);
+if (i % 2 === 0) p.fill(65, 145, 75); else p.fill(150, 200, 85);
+let size = 45 - i * 2; p.circle(bodyPos.x, bodyPos.y, size);
+if (i === 0) {
+let baseX = bodyPos.x + upDir.x * 18, baseY = bodyPos.y + upDir.y * 18;
+let ant1X = baseX + forward.x * 4 + upDir.x * 12, ant1Y = baseY + forward.y * 4 + upDir.y * 12;
+p.stroke(0); p.line(baseX, baseY, ant1X, ant1Y);
+p.fill(65, 145, 75); p.noStroke(); p.circle(ant1X, ant1Y, 6);
+let ant2X = baseX + this.backward.x * 4 + upDir.x * 12, ant2Y = baseY + this.backward.y * 4 + upDir.y * 12;
+p.stroke(0); p.line(baseX, baseY, ant2X, ant2Y);
+p.fill(65, 145, 75); p.noStroke(); p.circle(ant2X, ant2Y, 6);
+let eyeX = bodyPos.x + forward.x * 12 + upDir.x * 4, eyeY = bodyPos.y + forward.y * 12 + upDir.y * 4;
+p.fill(255); p.noStroke(); p.circle(eyeX, eyeY, 14);
+let pupilX = bodyPos.x + forward.x * 16 + upDir.x * 4, pupilY = bodyPos.y + forward.y * 16 + upDir.y * 4;
+p.fill(0); p.circle(pupilX, pupilY, 6);
+}
+}
+}
+}
+};
+
+// ▼ 作品7：虫歯菌 vs 白い歯 音声無し対応・安全版シューティングゲーム ▼
+const sketchWork7 = (p) => {
+let bulletList = [], laserList = [], enemys, ship;
+let gameStarted = false;
+
+p.setup = () => {
+p.createCanvas(800, 800);
+p.noStroke();
+enemys = new Enemy(p.width / 2, 180);
+ship = new Ship();
+};
+
+function collision(x1, y1, w1, h1, x2, y2, w2, h2) {
+if (x1 + w1/2 < x2 - w2/2) return false;
+if (x2 + w2/2 < x1 - w1/2) return false;
+if (y1 + h1/2 < y2 - h2/2) return false;
+if (y2 + h2/2 < y1 - h1/2) return false;
+return true;
+}
+
+p.draw = () => {
+if (!gameStarted) {
+p.background(30); p.fill(255); p.textAlign(p.CENTER, p.CENTER);
+p.textSize(28); p.text("CLICK TO START GAME", p.width / 2, p.height / 2 - 20);
+p.textSize(16); p.text("(Play without sound)", p.width / 2, p.height / 2 + 20);
+return;
+}
+
+p.fill(255, 204, 229); p.rect(0, 0, p.width, p.height);
+
+for (let i = bulletList.length - 1; i >= 0; i--) {
+let bullet = bulletList[i]; bullet.move(); bullet.display();
+if (collision(ship.x, ship.y, 60, 60, bullet.x, bullet.y, 15, 15)) {
+bullet.hit = true;
+if (ship.isStunned === false) {
+ship.hitPoint--; ship.isStunned = true; ship.stunTimer = 60;
+}
+}
+if (bullet.removeArray()) bulletList.splice(i, 1);
+}
+
+for (let i = laserList.length - 1; i >= 0; i--) {
+let laser = laserList[i]; laser.move(); laser.display();
+if (collision(enemys.x, enemys.y, 65, 75, laser.x, laser.y, laser.w, laser.h)) {
+laser.hit = true;
+if (enemys.isStunned === false) {
+enemys.hitPoint--; enemys.isStunned = true; enemys.stunTimer = 60;
+}
+}
+for (let j = bulletList.length - 1; j >= 0; j--) {
+let bullet = bulletList[j];
+if (collision(laser.x, laser.y, laser.w, laser.h, bullet.x, bullet.y, 15, 15)) {
+laser.hit = true; bullet.hit = true;
+}
+}
+if (laser.removeArray()) laserList.splice(i, 1);
+}
+
+enemys.move(); enemys.display();
+ship.move(); ship.display();
+
+p.fill(0); p.textAlign(p.LEFT, p.BASELINE); p.textSize(16);
+p.text("Cavity HP:" + p.nf(ship.hitPoint, 3), 20, 20);
+p.text("Tooth HP:" + p.nf(enemys.hitPoint, 3), 20, 40);
+
+if (enemys.hitPoint <= 0) {
+p.fill(255, 0, 0); p.textAlign(p.LEFT, p.BASELINE); p.textSize(40);
+p.text("GAME CLEAR!", p.width / 2 - 130, p.height / 2); p.noLoop();
+} else if (ship.hitPoint <= 0) {
+p.fill(0, 0, 255); p.textAlign(p.LEFT, p.BASELINE); p.textSize(40);
+p.text("GAME OVER", p.width / 2 - 120, p.height / 2); p.noLoop();
+}
+};
+
+p.mousePressed = () => {
+if (p.mouseX >= 0 && p.mouseX <= p.width && p.mouseY >= 0 && p.mouseY <= p.height) {
+if (!gameStarted) {
+gameStarted = true;
+return;
+}
+ship.laserShot();
+}
+};
+
+class Bullet {
+constructor(_x, _y, _angle, _speed, _angleSpeed) {
+this.x = _x; this.y = _y; this.angle = _angle; this.speed = _speed; this.angleSpeed = _angleSpeed; this.hit = false;
+}
+move() {
+this.angle = (this.angle + this.angleSpeed) % 360;
+this.x += p.cos(p.radians(this.angle)) * this.speed;
+this.y += p.sin(p.radians(this.angle)) * this.speed;
+}
+display() {
+p.fill(200, 240, 255, 200); p.ellipse(this.x, this.y, 15, 15);
+p.fill(255, 255, 255); p.ellipse(this.x - 3, this.y - 3, 5, 5);
+}
+removeArray() { return this.x < 0 || this.x > p.width || this.y < 0 || this.y > p.height || this.hit; }
+}
+
+class Enemy {
+constructor(_x, _y) {
+this.startX = _x; this.startY = _y; this.x = _x; this.y = _y;
+this.moveAngle = 0; this.hitPoint = 10; this.attackCount = 0; this.isStunned = false; this.stunTimer = 0;
+}
+move() {
+this.moveAngle = (this.moveAngle + 1.5) % 360;
+this.x = this.startX + 200 * p.cos(p.radians(this.moveAngle));
+this.y = this.startY + 50 * p.sin(p.radians(this.moveAngle * 2));
+if (this.isStunned === true) { this.stunTimer--; if (this.stunTimer <= 0) this.isStunned = false; }
+}
+display() {
+if (this.hitPoint <= 0) { this.displayInfected(); return; }
+if (this.isStunned === true && p.frameCount % 10 < 5) p.fill(255, 100, 100); else p.fill(255, 255, 255);
+p.ellipse(this.x - 16.2, this.y - 20.25, 33.7, 33.7); p.ellipse(this.x + 16.2, this.y - 20.25, 33.7, 33.7);
+p.rect(this.x - 32.4, this.y - 20.25, 64.8, 40.5);
+p.triangle(this.x - 32.4, this.y + 20.25, this.x - 20.25, this.y + 54, this.x - 6.75, this.y + 20.25);
+p.triangle(this.x + 6.75, this.y + 20.25, this.x + 20.25, this.y + 54, this.x + 32.4, this.y + 20.25);
+p.stroke(0); p.strokeWeight(3);
+p.line(this.x - 20, this.y - 25, this.x + 20, this.y - 15); p.line(this.x - 20, this.y - 15, this.x + 20, this.y - 25);
+p.line(this.x - 12, this.y - 5, this.x - 6, this.y); p.line(this.x - 6, this.y, this.x, this.y - 5);
+p.line(this.x, this.y - 5, this.x + 6, this.y); p.line(this.x + 6, this.y, this.x + 12, this.y - 5);
+p.noStroke();
+if (this.isStunned === false && p.frameCount % 60 === 0) {
+this.attackCount++;
+if (this.hitPoint <= 5 && this.attackCount % 3 === 0) this.tamaShotCircle(); else this.tamaShot();
+}
+}
+displayInfected() {
+p.fill(255, 255, 255);
+p.ellipse(this.x - 16.2, this.y - 20.25, 33.7, 33.7); p.ellipse(this.x + 16.2, this.y - 20.25, 33.7, 33.7);
+p.rect(this.x - 32.4, this.y - 20.25, 64.8, 40.5);
+p.triangle(this.x - 32.4, this.y + 20.25, this.x - 20.25, this.y + 54, this.x - 6.75, this.y + 20.25);
+p.triangle(this.x + 6.75, this.y + 20.25, this.x + 20.25, this.y + 54, this.x + 32.4, this.y + 20.25);
+p.fill(0);
+for (let i = 0; i < 360; i += 45) {
+let tx1 = this.x + p.cos(p.radians(i - 15)) * 25, ty1 = (this.y - 12) + p.sin(p.radians(i - 15)) * 25;
+let tx2 = this.x + p.cos(p.radians(i + 15)) * 25, ty2 = (this.y - 12) + p.sin(p.radians(i + 15)) * 25;
+let tx3 = this.x + p.cos(p.radians(i)) * 42, ty3 = (this.y - 12) + p.sin(p.radians(i)) * 42;
+p.triangle(tx1, ty1, tx2, ty2, tx3, ty3);
+}
+p.circle(this.x, this.y - 12, 55); p.stroke(255); p.strokeWeight(3);
+p.line(this.x - 20, this.y - 25, this.x + 20, this.y - 15); p.line(this.x - 20, this.y - 15, this.x + 20, this.y - 25);
+p.line(this.x - 12, this.y - 5, this.x - 6, this.y); p.line(this.x - 6, this.y, this.x, this.y - 5);
+p.line(this.x, this.y - 5, this.x + 6, this.y); p.line(this.x + 6, this.y, this.x + 12, this.y - 5);
+p.noStroke();
+}
+tamaShot() {
+for (let a = 60; a <= 120; a += 30) bulletList.push(new Bullet(this.x, this.y, a, 4, 0));
+}
+tamaShotCircle() {
+for (let a = 0; a < 360; a += 20) bulletList.push(new Bullet(this.x, this.y, a, 3, 0));
+}
+}
+
+class Laser extends Bullet {
+constructor(x, y, angle, _w, _h) {
+super(x, y, angle, 8, 0); this.w = _w; this.h = _h;
+}
+display() {
+p.fill(50, 50, 50);
+for (let i = 0; i < 360; i += 45) {
+let tx1 = this.x + p.cos(p.radians(i - 15)) * (this.w / 2), ty1 = this.y + p.sin(p.radians(i - 15)) * (this.h / 2);
+let tx2 = this.x + p.cos(p.radians(i + 15)) * (this.w / 2), ty2 = this.y + p.sin(p.radians(i + 15)) * (this.h / 2);
+let tx3 = this.x + p.cos(p.radians(i)) * this.w, ty3 = this.y + p.sin(p.radians(i)) * this.h;
+p.triangle(tx1, ty1, tx2, ty2, tx3, ty3);
+}
+p.circle(this.x, this.y, this.w);
+}
+}
+
+class Ship {
+constructor() {
+this.x = p.width / 2; this.y = p.height - 100; this.hitPoint = 5; this.isStunned = false; this.stunTimer = 0;
+}
+move() {
+this.x = p.mouseX; this.y = p.mouseY;
+if (this.isStunned === true) { this.stunTimer--; if (this.stunTimer <= 0) this.isStunned = false; }
+}
+display() {
+if (this.isStunned === true && p.frameCount % 10 < 5) p.fill(200, 200, 200); else p.fill(30, 30, 30);
+for (let i = 0; i < 360; i += 45) {
+let tx1 = this.x + p.cos(p.radians(i - 15)) * 20, ty1 = this.y + p.sin(p.radians(i - 15)) * 20;
+let tx2 = this.x + p.cos(p.radians(i + 15)) * 20, ty2 = this.y + p.sin(p.radians(i + 15)) * 20;
+let tx3 = this.x + p.cos(p.radians(i)) * 40, ty3 = this.y + p.sin(p.radians(i)) * 40;
+p.triangle(tx1, ty1, tx2, ty2, tx3, ty3);
+}
+p.circle(this.x, this.y, 45);
+if (enemys.hitPoint <= 0) {
+p.fill(255, 100, 100); p.circle(this.x - 12, this.y - 5, 16); p.circle(this.x + 12, this.y - 5, 16);
+p.fill(30, 30, 30); p.rect(this.x - 25, this.y - 3, 50, 15);
+} else {
+p.fill(255, 100, 100); p.circle(this.x - 12, this.y - 5, 16); p.circle(this.x + 12, this.y - 5, 16);
+p.fill(30, 30, 30);
+p.triangle(this.x - 25, this.y - 15, this.x - 5, this.y - 15, this.x - 5, this.y - 2);
+p.triangle(this.x + 25, this.y - 15, this.x + 5, this.y - 15, this.x + 5, this.y - 2);
+}
+}
+laserShot() {
+if (this.isStunned === false) {
+laserList.push(new Laser(this.x, this.y, 270, 15, 15));
+}
+}
+}
+};
+
+// ▼ ★追加：作品8 テンプレート（マウス追従ボール） ▼
+// ▼ 作品8：お風呂場の鏡拭き（MISTY MIRROR） ▼
+const sketchWork8 = (p) => {
+  const WIDTH = 800, HEIGHT = 800, GRID_SIZE = 10;
+  let cols = WIDTH / GRID_SIZE, rows = HEIGHT / GRID_SIZE;
+  let fogAlpha = [], fogMaxAlpha = 240, fogRegenRate = 0.7;
+  let brushRadius = 50, brushRadiusSq = brushRadius * brushRadius;
+  let mirrorX = 160, mirrorY = 100, mirrorW = 440, mirrorH = 520;
+
+  p.setup = () => {
+    p.createCanvas(800, 800);
+    p.noStroke();
+    for (let i = 0; i < cols; i++) {
+      fogAlpha[i] = [];
+      for (let j = 0; j < rows; j++) {
+        fogAlpha[i][j] = p.random(180, fogMaxAlpha);
+      }
+    }
+  };
+
+  p.draw = () => {
+    // 1. 背景のタイル壁
+    p.stroke(255);
+    p.strokeWeight(3);
+    for (let x = 0; x < p.width; x += 50) {
+      for (let y = 0; y < p.height; y += 50) {
+        let pattern = p.floor((x / 50 + y / 50)) % 3;
+        if (pattern === 0) p.fill(160, 215, 215);
+        else if (pattern === 1) p.fill(180, 230, 230);
+        else p.fill(150, 205, 210);
+        p.rect(x, y, 50, 50);
+      }
+    }
+    p.noStroke();
+
+    // 2. 右側の収納ラック・小物・右下のタオル
+    p.fill(180); p.rect(680, 700, 100, 12, 5);
+    p.fill(240, 90, 140); p.rect(700, 700, 70, 100, 5);
+    p.fill(200); p.rect(700, 80, 12, 550);
+    p.fill(50, 140, 210);
+    p.rect(650, 160, 130, 12, 3); p.rect(650, 320, 130, 12, 3); p.rect(650, 480, 130, 12, 3);
+    p.fill(140, 210, 80); p.rect(665, 140, 35, 20, 5);
+    p.fill(250, 150, 150); p.rect(715, 140, 40, 20, 5);
+    p.fill(255, 180, 30); p.ellipse(680, 305, 40, 25);
+    p.fill(255, 220, 80); p.rect(715, 295, 45, 25, 8);
+    p.fill(240, 130, 200); p.rect(670, 430, 30, 50, 5);
+    p.fill(100, 180, 240); p.rect(720, 445, 25, 35, 3);
+    p.fill(250, 80, 80); p.rect(728, 425, 4, 20);
+
+    // 3. 画面下部の洗面台と蛇口
+    p.fill(180); p.rect(370, 660, 20, 50); p.rect(370, 660, 50, 15, 5);
+    p.fill(250); p.ellipse(380, 770, 420, 160);
+    p.fill(230); p.ellipse(380, 775, 360, 120);
+
+    // 4. 鏡のベース（ガラス本体）
+    p.fill(210, 235, 250);
+    p.rect(mirrorX, mirrorY, mirrorW, mirrorH);
+
+    // 5. マウス操作による「曇り拭き取り」処理
+    // ※ キャンバス内にマウスがある時だけ安全に反応させます
+    if (p.mouseIsPressed && p.mouseX >= 0 && p.mouseX <= p.width && p.mouseY >= 0 && p.mouseY <= p.height) {
+      if (p.mouseX >= mirrorX && p.mouseX <= mirrorX + mirrorW && p.mouseY >= mirrorY && p.mouseY <= mirrorY + mirrorH) {
+        let gridMouseX = p.floor(p.mouseX / GRID_SIZE);
+        let gridMouseY = p.floor(p.mouseY / GRID_SIZE);
+        let range = p.floor(brushRadius / GRID_SIZE) + 1;
+
+        let startX = p.max(0, gridMouseX - range);
+        let startY = p.max(0, gridMouseY - range);
+        let endX = p.min(cols - 1, gridMouseX + range);
+        let endY = p.min(rows - 1, gridMouseY + range);
+
+        for (let i = startX; i <= endX; i++) {
+          for (let j = startY; j <= endY; j++) {
+            let x = i * GRID_SIZE + GRID_SIZE / 2;
+            let y = j * GRID_SIZE + GRID_SIZE / 2;
+            if (x >= mirrorX && x <= mirrorX + mirrorW && y >= mirrorY && y <= mirrorY + mirrorH) {
+              let dx = x - p.mouseX;
+              let dy = y - p.mouseY;
+              if (dx * dx + dy * dy < brushRadiusSq) {
+                fogAlpha[i][j] = p.max(0, fogAlpha[i][j] - 150);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // 6. 曇りの再発生（時間経過）と描画
+    for (let i = 0; i < cols; i++) {
+      for (let j = 0; j < rows; j++) {
+        let x = i * GRID_SIZE;
+        let y = j * GRID_SIZE;
+        if (x >= mirrorX && x < mirrorX + mirrorW && y >= mirrorY && y < mirrorY + mirrorH) {
+          fogAlpha[i][j] = p.min(fogMaxAlpha, fogAlpha[i][j] + fogRegenRate + p.random(0, 0.3));
+          p.fill(235, 245, 255, fogAlpha[i][j]);
+          p.rect(x, y, GRID_SIZE, GRID_SIZE);
+        }
+      }
+    }
+
+    // 7. 鏡の反射光（曇りの上から、鏡内だけに描く）
+    p.fill(255, 255, 255, 90);
+    p.quad(170, 100, 185, 100, 385, 620, 370, 620);
+    p.quad(210, 100, 280, 100, 480, 620, 410, 620);
+    p.quad(310, 100, 340, 100, 540, 620, 510, 620);
+    p.quad(370, 100, 390, 100, 590, 620, 570, 620);
+
+    // 8. 鏡の白いフレーム（枠）を最前面に描く
+    p.fill(255);
+    p.rect(mirrorX - 20, mirrorY - 20, mirrorW + 40, 20);
+    p.rect(mirrorX - 20, mirrorY + mirrorH, mirrorW + 40, 20);
+    p.rect(mirrorX - 20, mirrorY, 20, mirrorH);
+    p.rect(mirrorX + mirrorW, mirrorY, 20, mirrorH);
+  };
+};
+
+// ▼ 作品9：迷路ゲーム（MAZE RUNNER） ▼
+const sketchWork9 = (p) => {
+  let cols = 17, rows = 13, maze = [], headerHeight = 80, cellWidth, cellHeight;
+  let isPlaying = false, isCleared = false, flashFrames = 0;
+  let playerX = 0, playerY = 0;
+  let maxPath = 2000, pathCol = [], pathRow = [], pathCount = 0;
+  let particleCount = 60, partX = [], partY = [], partSpeedY = [], partSpeedX = [], partColor = [];
+  let prevMousePressed = false;
+
+  p.setup = () => {
+    p.createCanvas(800, 800);
+    p.smooth();
+    for (let i = 0; i < cols; i++) maze[i] = new Array(rows);
+    cellWidth = p.width / cols;
+    cellHeight = (p.height - headerHeight) / rows;
+    generateMaze();
+  };
+
+  function generateMaze() {
+    for (let x = 0; x < cols; x++) {
+      for (let y = 0; y < rows; y++) {
+        if (x === 0 || x === cols - 1 || y === 0 || y === rows - 1) maze[x][y] = 1;
+        else maze[x][y] = 0;
+      }
+    }
+    for (let x = 2; x < cols - 1; x += 2) {
+      for (let y = 2; y < rows - 1; y += 2) {
+        maze[x][y] = 1;
+        while (true) {
+          let dir = (y === 2) ? p.floor(p.random(4)) : p.floor(p.random(1, 4));
+          let wallX = x, wallY = y;
+          if (dir === 0) wallY--; else if (dir === 1) wallX++; else if (dir === 2) wallY++; else if (dir === 3) wallX--;
+          if (maze[wallX][wallY] === 0) { maze[wallX][wallY] = 1; break; }
+        }
+      }
+    }
+    maze[1][1] = 0; maze[cols - 2][rows - 2] = 0;
+    isCleared = false; isPlaying = false; playerX = 1; playerY = 1;
+    pathCount = 0; pathCol[0] = playerX; pathRow[0] = playerY; pathCount = 1;
+  }
+
+  p.draw = () => {
+    p.background(30, 30, 36);
+    let clicked = p.mouseIsPressed && !prevMousePressed;
+    let overResetButton = p.mouseX > 560 && p.mouseX < 770 && p.mouseY > 18 && p.mouseY < 62;
+    
+    // キャンバス内にマウスがある時だけクリック判定
+    if (clicked && p.mouseX >= 0 && p.mouseX <= p.width && p.mouseY >= 0 && p.mouseY <= p.height) {
+      if (overResetButton || isCleared) generateMaze();
+    }
+    prevMousePressed = p.mouseIsPressed;
+
+    for (let x = 0; x < cols; x++) {
+      for (let y = 0; y < rows; y++) {
+        let px = x * cellWidth, py = headerHeight + (y * cellHeight);
+        p.noStroke();
+        if (maze[x][y] === 1) {
+          p.fill(64, 68, 82);
+          p.rect(px + 1, py + 1, cellWidth - 2, cellHeight - 2, 4);
+        } else {
+          p.fill(244, 244, 246);
+          p.rect(px, py, cellWidth, cellHeight);
+        }
+        if (x === 1 && y === 1) {
+          p.fill(46, 204, 113); p.rect(px + 4, py + 4, cellWidth - 8, cellHeight - 8, 8);
+          p.fill(255); p.textAlign(p.CENTER, p.CENTER); p.textSize(10); p.text("START", px + cellWidth/2, py + cellHeight/2);
+        }
+        if (x === cols - 2 && y === rows - 2) {
+          p.fill(231, 76, 60); p.rect(px + 4, py + 4, cellWidth - 8, cellHeight - 8, 8);
+          p.fill(255); p.textAlign(p.CENTER, p.CENTER); p.textSize(10); p.text("GOAL", px + cellWidth/2, py + cellHeight/2);
+        }
+      }
+    }
+
+    if (pathCount > 0) {
+      p.stroke(0, 210, 252, 200); p.strokeWeight(10); p.strokeCap(p.ROUND); p.strokeJoin(p.ROUND);
+      for (let i = 0; i < pathCount - 1; i++) {
+        let x1 = pathCol[i] * cellWidth + cellWidth / 2, y1 = headerHeight + pathRow[i] * cellHeight + cellHeight / 2;
+        let x2 = pathCol[i+1] * cellWidth + cellWidth / 2, y2 = headerHeight + pathRow[i+1] * cellHeight + cellHeight / 2;
+        p.line(x1, y1, x2, y2);
+      }
+      p.noStroke();
+      let px = playerX * cellWidth + cellWidth / 2, py = headerHeight + playerY * cellHeight + cellHeight / 2;
+      p.fill(0, 210, 252); p.ellipse(px, py, cellWidth * 0.6, cellHeight * 0.6);
+    }
+
+    if (flashFrames > 0) {
+      p.fill(255, 0, 0, flashFrames * 20); p.noStroke();
+      p.rect(0, headerHeight, p.width, p.height - headerHeight);
+      flashFrames--;
+    }
+
+    if (isCleared) drawParticles();
+
+    p.fill(20, 20, 24); p.rect(0, 0, p.width, headerHeight);
+    p.fill(255); p.textAlign(p.LEFT, p.CENTER); p.textSize(22); p.text("MAZE RUNNER", 30, headerHeight/2 - 2);
+    if (overResetButton) p.fill(80, 85, 105); else p.fill(50, 54, 70);
+    p.rect(560, 18, 210, 44, 8);
+    p.fill(255); p.textAlign(p.CENTER, p.CENTER); p.textSize(14); p.text("NEW MAZE", 665, 40);
+
+    if (isCleared) {
+      p.fill(0, 0, 0, 150); p.rect(0, headerHeight, p.width, p.height - headerHeight);
+      p.push();
+      p.translate(p.width/2, p.height/2);
+      p.rotate(p.sin(p.frameCount * 0.08) * 0.08);
+      p.fill(231, 76, 60); p.rect(-200, -70, 400, 120, 15);
+      p.fill(255); p.textSize(50); p.text("GOAL!", 0, -10);
+      p.pop();
+    }
+  };
+
+  function initParticles() {
+    for (let i = 0; i < particleCount; i++) {
+      partX[i] = p.random(p.width); partY[i] = p.random(-150, -10);
+      partSpeedY[i] = p.random(2, 5); partSpeedX[i] = p.random(-2, 2);
+      let colRand = p.random(1);
+      if (colRand < 0.2) partColor[i] = p.color(255, 87, 87);
+      else if (colRand < 0.4) partColor[i] = p.color(255, 211, 42);
+      else if (colRand < 0.6) partColor[i] = p.color(56, 103, 214);
+      else if (colRand < 0.8) partColor[i] = p.color(38, 222, 129);
+      else partColor[i] = p.color(165, 94, 234);
+    }
+  }
+
+  function drawParticles() {
+    for (let i = 0; i < particleCount; i++) {
+      p.fill(partColor[i]); p.noStroke();
+      p.push(); p.translate(partX[i], partY[i]); p.rotate(p.frameCount * 0.05 + i); p.rect(-6, -6, 12, 12); p.pop();
+      partY[i] += partSpeedY[i]; partX[i] += partSpeedX[i];
+      if (partY[i] > p.height) { partY[i] = -15; partX[i] = p.random(p.width); }
+    }
+  }
+
+  p.keyPressed = () => {
+    // 迷路画面のモーダルが開いているときだけキー操作を受け付ける
+    if (document.getElementById("work-page").style.display === "none") return;
+    if (isCleared) return;
+    
+    let nextX = playerX, nextY = playerY;
+    if (p.keyCode === p.UP_ARROW) nextY--;
+    if (p.keyCode === p.DOWN_ARROW) nextY++;
+    if (p.keyCode === p.LEFT_ARROW) nextX--;
+    if (p.keyCode === p.RIGHT_ARROW) nextX++;
+    
+    if (nextX >= 0 && nextX < cols && nextY >= 0 && nextY < rows) {
+      isPlaying = true;
+      if (maze[nextX][nextY] === 1) { flashFrames = 8; }
+      else {
+        playerX = nextX; playerY = nextY;
+        if (pathCount < maxPath) { pathCol[pathCount] = playerX; pathRow[pathCount] = playerY; pathCount++; }
+        if (playerX === cols - 2 && playerY === rows - 2) {
+          isCleared = true; isPlaying = false; initParticles();
+        }
+      }
+    }
+    return false;
+  };
+};
+
+// ▼ 作品10：流れ星の夜空（STARLIGHT NIGHT） ▼
+const sketchWork10 = (p) => {
+  let STAR_COUNT = 150, starX = [], starY = [], starSize = [], starAlpha = [], starSpeed = [];
+  let MAX_METEORS = 30, mActive = [], mX = [], mY = [], mSpeed = [], mAngle = [], mTailMax = [], mColorType = [], mLife = [], mMaxLife = [];
+  let eventInProgress = false;
+
+  p.setup = () => {
+    p.createCanvas(800, 800);
+    for (let i = 0; i < STAR_COUNT; i++) {
+      starX[i] = p.random(0, p.width); starY[i] = p.random(0, p.height * 0.75);
+      starSize[i] = p.random(1, 4); starAlpha[i] = p.random(110, 255); starSpeed[i] = p.random(1, 4);
+    }
+    for (let i = 0; i < MAX_METEORS; i++) mActive[i] = false;
+  };
+
+  p.draw = () => {
+    p.background(15, 20, 45);
+    drawStars();
+    drawMeteors();
+    drawMountains();
+  };
+
+  function drawStars() {
+    p.noStroke();
+    for (let i = 0; i < STAR_COUNT; i++) {
+      starAlpha[i] += starSpeed[i];
+      if (starAlpha[i] > 255 || starAlpha[i] < 100) starSpeed[i] = -starSpeed[i];
+      p.fill(255, 255, 230, starAlpha[i]); p.ellipse(starX[i], starY[i], starSize[i], starSize[i]);
+    }
+  }
+
+  function drawMeteors() {
+    let anyActive = false;
+    for (let i = 0; i < MAX_METEORS; i++) {
+      if (mActive[i] === true) {
+        anyActive = true; mLife[i]++;
+        mX[i] += p.cos(mAngle[i]) * mSpeed[i]; mY[i] += p.sin(mAngle[i]) * mSpeed[i];
+        let currentTail = mTailMax[i], currentAlpha = 255;
+        let fadeStart = mMaxLife[i] * 0.7;
+        if (mLife[i] > fadeStart) {
+          currentTail = p.map(mLife[i], fadeStart, mMaxLife[i], mTailMax[i], 0);
+          currentAlpha = p.map(mLife[i], fadeStart, mMaxLife[i], 255, 0);
+        }
+        if (mLife[i] >= mMaxLife[i]) { mActive[i] = false; continue; }
+        
+        p.push(); p.translate(mX[i], mY[i]); p.rotate(mAngle[i]);
+        let r = 255, g = 255, b = 255;
+        if (mColorType[i] === 1) { r = 200; g = 235; b = 255; }
+        else if (mColorType[i] === 2) { r = 255; g = 250; b = 180; }
+        
+        for (let t = 0; t < currentTail; t += 3) {
+          let tailAlpha = p.map(t, 0, currentTail, currentAlpha, 0);
+          let tailWeight = p.map(t, 0, currentTail, 3.5, 0.5);
+          p.stroke(r, g, b, tailAlpha); p.strokeWeight(tailWeight); p.line(-t, 0, -t - 3, 0);
+        }
+        p.noStroke(); p.fill(255, 255, 255, currentAlpha); p.ellipse(0, 0, 5, 5);
+        p.fill(r, g, b, currentAlpha * 0.4); p.ellipse(0, 0, 12, 12);
+        p.pop();
+      }
+    }
+    if (anyActive === false) eventInProgress = false;
+  }
+
+  function drawMountains() {
+    p.noStroke();
+    p.fill(25, 30, 55);
+    p.beginShape(); p.vertex(0, 620); p.vertex(150, 530); p.vertex(320, 580); p.vertex(480, 490); p.vertex(650, 550); p.vertex(800, 510); p.vertex(800, 800); p.vertex(0, 800); p.endShape(p.CLOSE);
+    p.fill(18, 22, 40);
+    p.beginShape(); p.vertex(0, 670); p.vertex(180, 590); p.vertex(380, 640); p.vertex(580, 560); p.vertex(750, 610); p.vertex(800, 580); p.vertex(800, 800); p.vertex(0, 800); p.endShape(p.CLOSE);
+    p.fill(10, 12, 24);
+    p.beginShape(); p.vertex(0, 720); p.vertex(250, 660); p.vertex(450, 690); p.vertex(680, 630); p.vertex(800, 670); p.vertex(800, 800); p.vertex(0, 800); p.endShape(p.CLOSE);
+  }
+
+  p.mousePressed = () => {
+    // キャンバス内がクリックされた時だけ実行する安全設計
+    if (p.mouseX < 0 || p.mouseX > p.width || p.mouseY < 0 || p.mouseY > p.height) return;
+    if (eventInProgress === true) return;
+    
+    let r = p.random(100), count = 0;
+    if (r < 35) count = 0;
+    else if (r < 75) count = p.floor(p.random(1, 4));
+    else if (r < 90) count = p.floor(p.random(4, 8));
+    else if (r < 96) count = p.floor(p.random(8, 11));
+    else if (r < 99.3) count = p.floor(p.random(11, 16));
+    else count = p.floor(p.random(18, 23));
+    
+    if (count > 0) {
+      eventInProgress = true;
+      for (let i = 0; i < count; i++) {
+        mActive[i] = true;
+        mX[i] = p.random(-150, p.width); mY[i] = p.random(-100, 150);
+        mSpeed[i] = p.random(14, 22); mAngle[i] = p.random(p.radians(30), p.radians(60));
+        mTailMax[i] = p.random(80, 160); mColorType[i] = p.floor(p.random(3));
+        mLife[i] = 0; mMaxLife[i] = p.random(35, 55);
+      }
+    }
+  };
+};
+</script>
+</body>
+</html>
